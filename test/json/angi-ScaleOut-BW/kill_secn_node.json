@@ -1,0 +1,92 @@
+{
+    "test": "kill_secn_node",
+    "name": "Kill secondary master node",
+    "purpose": [
+        "angi",
+        "ScaleOut",
+        "kill",
+        "secondary",
+        "node",
+        "master",
+        "failover"
+    ],
+    "start": "prereq10",
+    "steps": [
+        {
+            "step": "prereq10",
+            "name": "test prerequisites",
+            "next": "step20",
+            "loop": 1,
+            "wait": 1,
+            "post": "kill_secn_node",
+            "pSite": "pSiteUp",
+            "sSite": "sSiteUp",
+            "pHost": "pHostUp",
+            "sHost": "sHostUp",
+            "pWorker": "pWorkerUp",
+            "sWorker": "sWorkerUp"
+        },
+        {
+            "step": "step20",
+            "name": "failure detected",
+            "next": "step30",
+            "loop": 150,
+            "wait": 2,
+            "pSite": "pSiteUp",
+            "sSite": [
+                "lpt == 10",
+                "lss ~ (1|2)",
+                "srr == S",
+                "srHook == SFAIL",
+                "srPoll == SFAIL"
+            ],
+            "pHost": "pHostUp",
+            "sHost": "xHostOut"
+        },
+        {
+            "step": "step30",
+            "name": "begin recover",
+            "next": "final40",
+            "loop": 120,
+            "wait": 2,
+            "pSite": "pSiteUp",
+            "sSite": [
+                "lpt == 10",
+                "lss ~ (1|2)",
+                "srr == S",
+                "srHook ~ (SFAIL|SWAIT)",
+                "srPoll ~ (SFAIL|SOK)"
+            ],
+            "pHost": "pHostUp",
+            "sHost": [
+                "clone_state ~ (UNDEFINED|DEMOTED)",
+                "roles == master1::worker:",
+                "score ~ (-INFINITY|0|-1)"
+            ]
+        },
+        {
+            "step": "final40",
+            "name": "end recover",
+            "next": "END",
+            "loop": 180,
+            "wait": 2,
+            "post": "cleanup",
+            "pSite": "pSiteUp",
+            "sSite": [
+                "lpt == 30",
+                "lss == 3",
+                "srr == S",
+                "srHook == SOK",
+                "srPoll == SOK"
+            ],
+            "pHost": "pHostUp",
+            "sHost": [
+                "clone_state == DEMOTED",
+                "roles == master1:slave:worker:standby",
+                "score 140"
+            ],
+            "pWorker": "pWorkerUp",
+            "sWorker": "sWorkerUp"
+        }
+    ]
+}

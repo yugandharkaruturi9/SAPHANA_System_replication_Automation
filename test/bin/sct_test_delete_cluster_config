@@ -1,0 +1,59 @@
+#!/bin/bash
+#
+# sct_test_delete_cluster_config  - delete the complete cluster config (CIB)
+#
+# (c) 2025-2026 SUSE LLC
+# Author: F.Herschel, L.Pinne.
+# GNU General Public License v2. No warranty.
+# http://www.gnu.org/licenses/gpl.html
+#
+# - set cluster to maintenance
+# - erase the cluster config
+#
+# expected outcome: cluster config (CIB) empty, HANA still running
+#
+set -u
+src=${BASH_SOURCE[0]}
+full_path=$(readlink -f "$src")
+dir_path=$(dirname "$full_path")
+source /usr/lib/SAPHanaSR-tester/sct_test_lib
+source .test_properties
+
+#
+# set cluster to maintenance, erase the cluster configuration (CIB) and again set cluster to maintenance
+#
+echo "==== Set maintenance mode and erase config ===="
+sctl_run_crm "${node01}" "maintenance on" 1>/dev/null 2>/dev/null
+sctl_run_cibadmin "${node01}" "--force -E" 1>/dev/null 2>/dev/null
+sctl_run_crm "${node01}" "maintenance on" 1>/dev/null 2>/dev/null
+
+#
+# restart the cluster - this deletes transient attributes from the cluster
+#
+sctl_run_crm "${node01}" "cluster stop --all" 1>/dev/null 2>/dev/null
+echo "sleep 10"
+sleep 10
+sctl_run_crm "${node01}" "cluster start --all" 1>/dev/null 2>/dev/null
+echo "sleep 90"
+sleep 90
+sctl_run_crm "${node01}" "cluster wait_for_startup 60" 1>/dev/null 2>/dev/null
+sctl_run_cs_wf_idle "${node01}" "-s 5" 1>/dev/null 2>/dev/null
+
+#
+# delete persistent node attributes
+#
+ssh -T "${node01}" <<EOF
+crm configure show type:node | awk -F'\' '/^node / { print \$1 } ' >/root/crm.txt
+crm configure load update /root/crm.txt
+rm /root/crm.txt
+EOF
+
+sctl_run_cs_wf_idle "${node01}" "-s 5" 1>/dev/null 2>/dev/null
+
+#
+# take cluster out of maintenance
+#
+echo "==== End of the cluster wide maintenance ===="
+sctl_run_crm "${node01}" "maintenance off" 1>/dev/null 2>/dev/null
+sctl_run_cs_wf_idle "${node01}" "-s 5" 1>/dev/null 2>/dev/null
+#

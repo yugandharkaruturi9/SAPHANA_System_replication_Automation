@@ -1,0 +1,59 @@
+{
+    "test": "fatal_ip_move",
+    "name": "fatal_ip_move - moving IPaddr2 resource ends in dual-primary (fatalCondition)",
+    "purpose": [
+        "angi",
+        "ScaleUp",
+        "fail",
+        "parser",
+        "tester",
+        "fatal"
+    ],
+    "start": "prereq10",
+    "steps": [
+        {
+            "step": "prereq10",
+            "name": "move IPaddr2 resource",
+            "next": "step20",
+            "loop": 1,
+            "wait": 1,
+            "post": "shell sct_test_move_ip",
+            "pSite": "pSiteUp",
+            "sSite": "sSiteUp",
+            "pHost": "pHostUp",
+            "sHost": "sHostUp"
+        },
+        {
+            "step": "step20",
+            "name": "wait for secondary to be promoted",
+            "next": "final40",
+            "loop": 120,
+            "wait": 2,
+            "sSite": "pSiteUp",
+            "sHost": "pHostUp",
+            "fatalCondition": {
+                "fatal_dual_P": {
+                    "pSite": [
+                        "lss == 4",
+                        "srr == P"
+                    ],
+                    "sSite": [
+                        "lss == 4",
+                        "srr == P"
+                    ]
+                }
+            }
+        },
+        {
+            "step": "final40",
+            "name": "happy end will not be reached",
+            "next": "END",
+            "loop": 1,
+            "wait": 1,
+            "pSite": "sSiteUp",
+            "sSite": "pSiteUp",
+            "pHost": "sHostUp",
+            "sHost": "pHostUp"
+        }
+    ]
+}

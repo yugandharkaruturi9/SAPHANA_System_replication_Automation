@@ -1,0 +1,573 @@
+.\" Version: 1.2
+.\"
+.TH SAPHanaSR-tests-syntax 5 "14 Mar 2025" "" "SAPHanaSR-angi"
+.\"
+.SH NAME
+.\"
+SAPHanaSR-tests-syntax \- Syntax for SAPHanaSR test cases and properties.
+.PP
+.\"
+.SH DESCRIPTION
+.\"
+SAPHanaSR-tester is a suite of tools for automating functional tests of SAP HANA
+system replication HA clusters.
+.PP
+Test cases are defined in dedicated files. Each test is separated into steps.
+For each step there is an expectation for SAPHanaSR attributes, which need to
+match. Additionally each step defines the 'next' step and an optional action
+to be triggered if the step status has been reached (all expectations match).
+See section SYNTAX below for comparators and other details.
+.PP
+For tests involving complex actions on the cluster nodes, predefined shell
+scripts are executed remotely.
+.\" TODO state machine.
+.PP
+See manual pages SAPHanaSR-tests-angi-ScaleUp(7),
+SAPHanaSR-tests-angi-ScaleUp_on-fail-fence(7), SAPHanaSR-tests-angi-ScaleOut(7),
+and SAPHanaSR-tests-angi-ScaleOut_on-fail-fence(7) for predefined test cases.
+.PP
+.\"
+.SH SYNTAX
+.\"
+Test cases are defined in JSON files. Each test case is described in one file.
+It also can reference to defaults.json for common status definitions.
+.PP
+\fB*\fR Test case fields
+.PP
+TODO on first level
+[ test | name | purpose | start | comment | steps ]
+.\" TODO comment or remark?
+.RS 2
+.TP
+\fBtest\fP
+.br
+test identifier, unique
+.TP
+\fBname\fP
+.br
+test description
+.TP
+\fBpurpose\fB
+list of keywords, indicating which topology, components and case is tested, see below - [ angi | classic ] [ ScaleUp | ScaleOut ] [ master | worker ] [ takeover | failover ] [ ... ]
+.TP
+\fBstart\fP
+.br
+name of step to start the test with
+.TP
+\fBcomment\fP
+comment, just a string (optional)
+.TP
+\fBsteps\fP
+.br
+test steps, see below - [ step | name | next | loop | wait | post | comment | <\fIstatus\fR> ]
+.RE
+.PP
+\fB*\fR Test steps
+.PP
+TODO
+.RS 2
+.TP
+\fBstep\fP
+step identifier, unique
+.TP
+\fBname\fP
+step description
+.TP
+\fBnext\fP
+name of step to do next, if this step succeeds
+.TP
+\fBonfail\fP
+name of step to do next, if this step fails (optional)
+.TP
+\fBloop\fP
+maximum number of loops to wait and check for status
+.TP
+\fBwait\fP
+how many seconds to wait for each loop TODO
+.TP
+\fBcomment\fP
+comment, just a string (optional)
+.TP
+<\fBstatus\fP>
+status definition, see below - [ pHost | sHost | pSite | sSite | pWorker | sWorker | ... ]
+.RE
+.PP
+\fB*\fP Test purpose
+.\" TODO script to list/find testcases by purpose
+.PP
+TODO
+.RS 2
+.TP
+\fBalert\fR
+test alert agent
+.TP
+\fBangi\fR
+SAPHanaSR-angi, scale-up or scale-out
+.TP
+\fBblock\fR
+block something, for testing a failure
+.TP
+\fBclassic\fR
+SAPHanaSR or SAPHanaSR-ScaleOut
+.TP
+\fBcluster\fR
+test cluster failure
+.TP
+\fBdegraded\fR
+test leads to degraded HANA (lss=2), HANA recovers on its own
+.TP
+\fBfailover\fR
+test HANA host auto-failover
+.TP
+\fBfencing\fR
+test leads to node fencing
+.TP
+\fBhadr\fR
+test HANA HA/DR provider hook script
+.TP
+\fBhana\fR
+test HANA failure
+.TP
+\fBkill\fR
+kill something, for testing a failure
+.TP
+\fBmaintenance\fR
+test a maintenance procedure
+.TP
+\fBmaster\fR
+test on HANA master nameserver node
+.TP
+\fBnetwork\fR
+test network failure
+.TP
+\fBnode\fR
+test node failure
+.TP
+\fBprimary\fR
+test failure at primary site
+.TP
+\fBprogressive\fR
+configuration variant "progressive"
+.TP
+\fBScaleOut\fR
+scale-out topology
+.TP
+\fBScaleUp\fR
+scale-up topology
+.TP
+\fBsecondary\fR
+test failure at secondary site
+.TP
+\fBsite\fR
+failure of complete site (all nodes)
+.TP
+\fBsplit-brain\fR
+test split-brain
+.TP
+\fBstorage\fR
+test storage or IO stack failure
+.TP
+\fBsusChkSrv\fR
+test susChkSrv.py HA/DR provider hook script
+.TP
+\fBsusHanaSR\fR
+test susHanaSR.py HA/DR provider hook script
+.TP
+\fBsusTkOver\fR
+test susTkOver.py HA/DR provider hook script
+.TP
+\fBtakeover\fR
+test HANA SR takeover
+.TP
+\fBonfail\fR
+test may pass with an alternate result
+.TP
+\fBworker\fR
+test on HANA worker node
+.RE
+.PP
+\fB*\fP Test step status <status>
+.PP
+Each step contains an expectation for SAPHanaSR attributes, which need to match.
+The attributes are arranged along the CIB and SAPHanaSR-showAttr sections. There must be at least one expectation per step.
+The object is one of
+.PP
+[ pHost | sHost | pWorker | sWorker | pSite | sSite | global | mstRsc ]
+.RS 2
+.TP
+pHost, sHost, pWorker, sWorker
+node attributes
+.TP
+pSite, sSite
+site attributes
+.TP
+global
+global attributes
+.TP
+mstRsc
+multi state resource attributes
+.PP
+See manual page SAPHanaSR-showAttr(8) for details on that attributes.
+.PP
+Some common status are predefind as defaults:
+.TP
+globalUp
+both sites are up and in sync
+.TP
+globalDown
+not yet implemented
+.TP
+sync_state_sfail
+Global attribute sync_state is "SFAIL" (classic scale-out)
+.TP
+sync_state_sok_or_sfail
+Global attribute sync_state is "SOK" or "SFAIL" (classic scale-out)
+.TP
+sync_state_sok
+Global attribute sync_state is "SOK" (classic scale-out)
+.TP
+pHostUp
+host p (expected to be primary before the test starts) is up (scale-out: expected primary master node)
+.TP
+pWorkerUp
+worker node p is up (scale-out)
+.TP
+pSiteUp
+site p is up
+.TP
+sSiteUp
+site s (expected to be secondary before the test starts) is up  
+.TP
+sHostUp
+host s is up (scale-out: master node)
+.TP
+sWorkerUp
+worker node s is up (scale-out)
+.TP
+pHostDown
+host p is down (scale-out: master node)
+.TP
+pWorkerDown
+worker node p is down (scale-out)
+not yet implemented
+.TP
+pSiteDown
+site p is down 
+.TP
+sSiteDown
+site s is down 
+.TP
+sHostDown
+host s is down (scale-out: master node)
+.TP
+sWorkerDown
+worker node s is down (scale-out)
+not yet implemented
+.RE
+.PP
+Note: Prefixes "s" and "p" are statically indicating geographical sites, as
+seen at the beginning of a test. If a takeover happens during that test, the
+final secondary site might be prefixed "p".
+.PP
+Each test step status is described by one or more conditions. Each condition
+is described by one comparision. This conditions are combined by logical "AND".
+Each comparision consists of one CIB SAPHanaSR attribute name, one comparator
+and one value or regular expression. This comparator and expression could
+contain logical "OR". A status with two conditions looks like this:
+.PP
+"<\fITEST_STEP_STATUS\fP>": [
+.br
+               "<\fIPARAMETER_NAME\fP> <\fICOMPARATOR\fP> <\fIVALUE\fP>" ,
+.br
+               "<\fIPARAMETER_NAME\fP> <\fICOMPARATOR\fP> <\fIVALUE\fP>"
+.br
+           ]
+.PP
+A set of comparators is implemented. Some take integers, some take regular
+expression. In addition the "None" TODO. 
+.\" saphana_sr_test.py
+.\" re.search("(.*) (==|!=|>|>=|<|<=|~|!~|>~|is|is not) (.*)", single_check)
+.RS 2
+.TP
+==
+equal, integer or string
+.TP
+!=
+not equal, integer or string
+.TP
+>=
+greater or equal, integer or string
+.TP
+<=
+less or equal, interger or string
+.TP
+>
+greater, integer or string
+.TP
+<
+less, integer or string
+.TP
+>~
+greater or like, first field integer or string and second field regular expression
+( <\fIINTEGER\fP>:<\fIREGULAR_EXPRESSION\fP> )
+.TP
+~
+like, regular expression
+.TP
+!~
+not like, regular expression
+.TP
+is None | Any - Term '\fBis None\fP' checks, if the left side (attribute) is not even available. Term '\fBis Any\fP' checks, if the left side (attribute) is available and has a value.
+.TP
+is not None - Equivalent to '\fBis Any\fP'.
+.RE
+.PP
+\fB*\fP Test step action "post"
+.PP
+TODO
+.PP
+action on cluster after step, one of:
+.RS 2
+.TP
+bmt
+block manual takeover
+.TP
+cleanup
+cleanup Linux cluster resource failure
+.TP
+kill_prim_node
+kill primary node (scale-out: primary master node)
+.TP
+kill_secn_node
+kill secondary node (scale-out: secondary master node)
+.TP
+kill_prim_worker_node
+kill primary worker node (scale-out)
+.TP
+kill_secn_worker_node
+kill secondary worker node (scale-out)
+.TP
+kill_prim_inst
+kill primary instance (scale-out: primary master instance)
+.TP
+kill_secn_inst
+kill secondary instance (scale-out: secondary master instance)
+.TP
+kill_prim_worker_inst
+kill worker primary instance (scale-out)
+.TP
+kill_secn_worker_inst
+kill worker secondary instance (scale-out)
+.TP
+kill_prim_indexserver
+kill primary indexserver (scale-out: primary master indexserver)
+.TP
+kill_secn_indexserver
+kill secondary indexserver (scale-out: secondary master indexserver)
+.TP
+kill_prim_worker_indexserver
+kill primary worker indexserver (scale-out)
+.TP
+kill_secn_worker_indexserver
+kill secondary worker indexserver (scale-out)
+.TP
+kill_prim_nameserver
+kill primary nameserver (scale-out: primary master nameserver)
+.TP
+kill_secn_nameserver
+kill secondary nameserver (scale-out: secondary master nameserver)
+.TP
+kill_prim_xsengine
+kill primary xsengine (scale-out: primary master xsengine)
+.TP
+kill_secn_xsengine
+kill secondary xsengine (scale-out: secondary master xsengine)
+.TP
+simulate_split_brain
+break corosync communcation
+.TP
+spn
+standby primary node (scale-out: primary master)
+.TP
+ssn
+standby secondary node (scale-out: secondary master)
+.TP
+standby_secn_worker_node
+standby secondary worker node (scale-out)
+.TP
+opn
+online primary node (scale-out: primary master)
+.TP
+osn
+online seconary node (scale-out: secondary master)
+.TP
+online_secn_worker_node
+online secondary worker node (scale-out)
+.TP
+script <script>
+execute predefined script
+.TP
+shell <command>
+execute command
+.TP
+sleep <seconds>
+sleep some seconds
+.RE
+.PP
+See also manual pages SAPHanaSR-tests-angi-ScaleUp(7), 
+SAPHanaSR-tests-angi-ScaleOut(7) and SAPHanaSR-tests-description(7).
+.PP
+\fB*\fP Test system properties
+.PP
+This properties are decribing the test system. The properties are separated from
+the test cases, because they need to be adapted for each system. The values are
+static during test run and common for all test on one system.
+The test cases on the other hand are mostly similar for all test systems.
+.PP
+TODO
+.br
+{
+.RS 5
+.br
+"sid": "\fISID\fP",
+.br
+"instNo": "\fINR\fP",
+.br
+"mstResource": "\fISTRING\fP",
+.br
+"clnResource": "\fISTRING\fP",
+.br
+"ipAddr": "\fIIPADDRESS\fP",
+.br
+"userKey": "\fISTRING\fP"
+.br
+.RE 
+}
+.PP
+See also EXAMPLES section in manual page SAPHanaSR-tester(7).
+.PP
+\fB*\fP Test results
+.PP
+See manual pages SAPHanaSR-testCluster(8) and SAPHanaSR-testCluster-output(5)
+for information on output files and formats.
+.PP
+.\"
+.SH EXAMPLES
+.\"
+\fB*\fP Defaults definition for classical SAPHanaSR scale-up cluster.
+.PP
+This JSON file does not define a test. It defines default statuses for the
+classical SAPHanaSR scale-up scenario. The default statuses can be referenced in
+all tests for the given scenario.
+.PP
+.RS 2
+# cat /usr/share/SAPHanaSR-tester/json/classic-ScaleUp/defaults.json
+.RE
+.PP
+\fB*\fP Basic test for sane and idle SAPHanaSR-angi scale-up cluster.
+.PP
+This test is for SAPHanaSR-angi scale-up performance-optimised, both variants.
+It does nothing. It just checks if Linux cluster and HANA are fine, then it
+waits 240 seconds and checks again. The status for healthy nodes (e.g. pHostUp)
+and sites are inherited from defaults, see example above.
+.PP
+.RS 2
+# cat /usr/share/SAPHanaSR-tester/json/angi-ScaleUp/nop.json
+.RE
+.PP
+\fB*\fP Test for failing primary HANA node.
+.PP
+This test is for SAPHanaSR-angi scale-up performance-optimised, both variants.
+First it checks if Linux cluster and HANA are fine, if so it kills the HANA
+primary node (prereq10). Then it checks for the failure (step20). Next it checks
+if HANA takeover and node reboot are ongoing (step30). Finally it checks if
+takeover and HANA rejoin succeeded (final40).  
+.PP
+.RS 2
+# less /usr/share/SAPHanaSR-tester/json/angi-ScaleUp/kill_prim_node.json
+.RE
+.PP
+\fB*\fP Test for failing pacemaker-controld on primary node.
+.PP
+This test is for SAPHanaSR-angi scale-up performance-optimised, both variants.
+TODO onfail:  two valid results
+.PP
+.RS 2
+# less /usr/share/SAPHanaSR-tester/json/angi-ScaleUp/kill_prim_pacemkr-ctrld.json
+.RE
+.PP
+.\"
+.SH FILES
+.\"
+.TP
+/usr/share/SAPHanaSR-tester/json/angi-ScaleUp/
+functional tests for SAPHanaSR-angi scale-up scenarios.
+.TP
+/usr/share/SAPHanaSR-tester/json/angi-ScaleOut/
+functional tests for SAPHanaSR-angi scale-out ERP scenarios, without HANA host auto-failover.
+.TP
+/usr/share/SAPHanaSR-tester/json/angi-ScaleOut-BW/
+functional tests for SAPHanaSR-angi scale-out BW scenarios, with HANA host auto-failover. Not yet implemented.
+.TP
+/usr/share/SAPHanaSR-tester/json/classic-ScaleUp/
+functional tests for SAPHanaSR classic scale-up scenarios.
+.TP
+/usr/share/SAPHanaSR-tester/json/classic-ScaleOut/
+not yet implemented.
+.TP
+/usr/share/SAPHanaSR-tester/json/classic-ScaleOut-BW/
+not yet implemented.
+.TP
+$PWD/.test_properties
+auto-generated properties file for called shell scripts. No need to touch.
+.TP
+/usr/bin/SAPHanaSR-testCluster
+program to run a predefined testcase.
+.PP
+.\"
+.SH REQUIREMENTS
+.\"
+See the REQUIREMENTS section in SAPHanaSR-tester(7).
+.PP
+.\"
+.SH BUGS
+.\"
+The SAPHanaSR-tester is under development. Syntax and formats are subject to
+change.
+.br
+.\" In case of any problem, please use your favourite SAP support process to open
+.\" a request for the component BC-OP-LNX-SUSE.
+Please report any other feedback and suggestions to feedback@suse.com.
+.PP
+.\"
+.SH SEE ALSO
+.\"
+\fBSAPHanaSR-tester\fP(7) , \fBSAPHanaSR-testCluster\fP(8) ,
+\fBSAPHanaSR-testCluster-output\fP(5) ,
+\fBSAPHanaSR-tests-angi-ScaleUp\fP(7) , \fBSAPHanaSR-tests-angi-ScaleOut\fP(7) ,
+\fBSAPHanaSR-tests-classic-ScaleUp\fP(7) , \fBSAPHanaSR-tests-classic-ScaleOut\fP(7) ,
+\fBSAPHanaSR-tests-definition\fP(7) ,
+\fBSAPHanaSR-tests-definition_on-fail-fence\fP(7) , 
+\fBSAPHanaSR-showAttr\fP(8) , \fBSAPHanaSR-checkJson\fP(8) ,
+.br
+https://documentation.suse.com/sbp/sap/ ,
+.br
+https://documentation.suse.com/sles-sap/ ,
+.br
+https://www.suse.com/releasenotes/
+.PP
+.\"
+.SH AUTHORS
+.\"
+F.Herschel, L.Pinne.
+.PP
+.\"
+.SH COPYRIGHT
+.\"
+(c) 2023-2026 SUSE LLC
+.br
+The package SAPHanaSR-tester comes with ABSOLUTELY NO WARRANTY.
+.br
+For details see the GNU General Public License at
+http://www.gnu.org/licenses/gpl.html
+.\"

@@ -1,0 +1,316 @@
+#!/usr/bin/python3
+# pylint: disable=invalid-name
+# pylint: disable=consider-using-f-string
+# pylint: disable=fixme
+# pylint: disable=line-too-long
+# pylint: disable=broad-exception-caught
+# TODO: check which imports could be removed in the future (time, re, json)?
+# TODO: legacy (classic) has "Sites" instead of "Site" (angi) and "Hosts" (classic/legacy) instead of "Host" (angi) --> could we set that via json files?
+"""
+ SAPHanaSR-testCluster
+ Author:       Fabian Herschel, Mar 2023
+ License:      GNU General Public License (GPL)
+ Copyright:    (c) 2023-2026 SUSE LLC
+"""
+
+# Version: 3.1.20260625
+# pylint: disable=unused-import
+import time
+import re
+import json
+# pylint: enable=unused-import
+#import subprocess
+import sys
+import argparse
+import random
+sys.path.insert(1, '/usr/lib/SAPHanaSR-tester')
+#pylint: disable=wrong-import-position
+from saphana_sr_test import SaphanasrTest
+#pylint: enable=wrong-import-position
+
+# TODO: impement test sequences instead of "only" repeating the same test
+test01 = SaphanasrTest(cmdparse=False)
+test01.start_time = time.time()
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--testFile", help="specify the test file")
+parser.add_argument("--defaultsFile", help="specify the default checks file")
+parser.add_argument("--properties", help="specify the properties file")
+parser.add_argument("--remoteNodes", nargs="*", help="cluster nodes to use for ssh connection")
+parser.add_argument("--simulate", help="only simulate, dont call actions (not implemented)",
+                    action="store_true")
+parser.add_argument("--repeat", help="how often to repeat the test")
+parser.add_argument("--dumpFailures", help="print failed checks per loop",
+                    action="store_true")
+parser.add_argument("--logFile", help="log file to write the messages")
+parser.add_argument("--jsonInSimulate", help="Experimental: Option can be removed without any notice - Call SAPHanaSR-showAttr with option --read_json (file)")
+parser.add_argument("--jsonOut", help="json file to write detailled test results")
+parser.add_argument("--printTestProperties", help="print test properties and exit",
+                    action="store_true")
+parser.add_argument("--debug", help="output and log debug messages", action="store_true")
+parser.add_argument("--version", help="output version and exit", action="store_true")
+parser.add_argument("--user", help="linux user to be used for ssh connection (default is root)")
+parser.add_argument("--password", help="optinal ssh password, if key based authentication is not used")
+parser.add_argument("--onFail", help="tester reaction after a failed step. possible values: continue,exit; default continue")
+parser.add_argument("--skip_hostcheck", help="only for private environments - skip check of known_hosts", action="store_true")
+parser.add_argument("--sudo", help="use ssh+sudo for remote commands", action="store_true")
+args = parser.parse_args()
+if args.version:
+    print(f"SAPHanaSR-tester {test01.version}")
+    sys.exit(0)
+test01.message(f"INIT: {test01.version}")
+if args.testFile:
+    test01.message("PARAM: testFile: {}".format(args.testFile))
+    test01.config['test_file'] = args.testFile
+if args.defaultsFile:
+    test01.message("PARAM: defaultsFile: {}".format(args.defaultsFile))
+    test01.config['defaults_file'] = args.defaultsFile
+if args.properties:
+    test01.message("PARAM: properties: {}".format(args.properties))
+    test01.config['properties_file'] = args.properties
+if args.remoteNodes:
+    test01.message("PARAM: remoteNodes: {}".format(args.remoteNodes))
+    test01.config['remote_node'] = args.remoteNodes[0]
+    test01.config['remote_nodes'] = args.remoteNodes
+if args.repeat:
+    test01.message("PARAM: repeat: {}".format(args.repeat))
+    test01.config['repeat'] = int(args.repeat)
+if args.dumpFailures:
+    test01.message("PARAM: dumpFailures")
+    test01.config['dump_failures'] = args.dumpFailures
+if args.logFile:
+    test01.message("PARAM: logFile: {}".format(args.logFile))
+    test01.config['log_file'] = args.logFile
+    # disable 'consider to use with ...' - I am pretty sure with does not match here
+    # pylint: disable-next=R1732
+    test01.run['log_file_handle'] = open(test01.config['log_file'], 'a', encoding="utf-8")
+    test01.config['jsonOut'] = args.jsonOut
+if args.jsonInSimulate:
+    test01.message("PARAM: jsonInSimulate: {}".format(args.jsonInSimulate))
+    test01.config['jsonInSimulate'] = args.jsonInSimulate
+if args.jsonOut:
+    test01.message("PARAM: jsonOut: {}".format(args.jsonOut))
+if args.printTestProperties:
+    test01.config['printTestProperties'] = args.printTestProperties
+    test01.message(f"PARAM: printTestProperties: {test01.config['printTestProperties']}")
+if args.debug:
+    test01.config['debug'] = args.debug
+    test01.message("PARAM: DEBUG activated")
+if args.user:
+    test01.config['user'] = args.user
+if args.password:
+    test01.config['password' ]= args.password
+if args.onFail:
+    test01.config['on_fail_reaction' ]= args.onFail
+if args.skip_hostcheck:
+    test01.config['check_host'] = False
+if args.sudo:
+    test01.config['use_sudo'] = True
+
+while test01.run['count'] <= test01.config['repeat']:
+    # test01.message(f"count: {test01.run['count']}")
+    if test01.run['count'] > 1:
+        test01.run['r_id'] = random.randrange(10000,99999,1)
+    test01.read_saphana_sr()
+    l_top = test01.topolo
+    # l_top.update({'global': 'global'})
+    # for angi-ScaleUp and classic ScaleOut:
+    # pSite is the site with srr-attribute == "P"
+    # sSite is the site with srr-attribute == "S"
+    # pHost is the host with site-attribute == pSite
+    # sHost is the host with site-attribute == sSite
+    # TODO: for angi-ScaleOut and classic-ScaleOut we might need to differ msn-host, plain-worker (no mns-candidate) and standby node
+    # TODO: classic-ScaleUp
+    # TODO: allow 2 types of parameter set:
+    #       1: --testFile=... --defaultsFile=... --properties=... [ --defaultPropertiesFile=... ]
+    #       2: --testDir=...
+    # pHost could be the host with roles-attr like [0-4]:P:*
+    # sHost could be the host with roles-attr like [0-4]:S:*
+    # pSite is referenced by pHost-site-attr
+    # sSite is referenced by sHost-site-attr
+    #
+    primSite = test01.get_area_object_by_key_val('Site', {'srr': 'P', 'srPoll': 'PRIM'})
+    if primSite:
+        l_top.update({'pSite': primSite })
+    secnSite = test01.get_area_object_by_key_val('Site', {'srr': 'S', 'srPoll': 'S.*'}, sloppy=True)
+    if secnSite:
+        l_top.update({'sSite': secnSite })
+    # l_top.update({'sSite': test01.get_area_object_by_key_val('Site', {'srr': 'S', 'srPoll': 'SOK'})})
+    thirdSite = test01.get_area_object_by_key_val('Site', {'srr': 'S', 'srMode': 'async', 'srPoll': 'DR'})
+    if thirdSite:
+        l_top.update({'tSite': test01.get_area_object_by_key_val('Site', {'srr': 'S', 'srMode': 'async', 'srPoll': 'DR'})})
+    fourthSite = test01.get_area_object_by_key_val('Site', {'srr': 'S', 'srMode': 'syncmem', 'srPoll': 'DR'})
+    if not fourthSite:
+        fourthSite = test01.get_area_object_by_key_val('Site', {'srr': 'S', 'srMode': 'sync', 'srPoll': 'DR'})
+    if fourthSite:
+        l_top.update({'fSite': fourthSite})
+    # first try to use site-msn attribute to get the master name server
+    # TODO: check, if msn could be 'misleading', if using 'virtual' SAP HANA host names
+    if l_top.get('pSite', None):
+        l_top.update({'pHost': test01.get_value('Site', l_top['pSite'], 'mns')})
+    if l_top.get('sSite', None):
+        l_top.update({'sHost': test01.get_value('Site', l_top['sSite'], 'mns')})
+    if l_top.get('tSite', None):
+        l_top.update({'ha_or_dr': 'DR'})
+        l_top.update({'tHost': test01.get_value('Site', l_top['tSite'], 'mns')})
+    if l_top.get('fSite'):
+        l_top.update({'fHost': test01.get_value('Site', l_top['fSite'], 'mns')})
+
+    # get first non master-nameserver worker node for primary and secondary site
+    # TODO: check, if l_top pSite/sSite are already set correctly
+    # TODO: check for roles must be sloppy, check for site must be strict - maybe sloppy=['roles'] ??
+    # TODO: Currently we only support scaleup and scaleout (ERP) with up to 3 nodes or scaleout with one master nameserver+ one standalone (e.g. XSA)
+    if l_top.get('pSite', None):
+        print('p_worker')
+        list_p_worker = test01.get_area_object_by_key_val('Host', {'site': l_top['pSite'], 'roles': ':worker:slave'}, sloppy=True, multi=True)
+        if len(list_p_worker) == 1:
+            l_top.update({'pWorker': list_p_worker[0]})
+            l_top.update({'pWorkerType': 'worker'})
+        elif len(list_p_worker) == 2:
+            l_top.update({'pWorker': list_p_worker[0]})
+            l_top.update({'pWorker2': list_p_worker[1]})
+            l_top.update({'pWorkerType': 'worker'})
+        else:
+            #
+            # this type currently only with max 2 hana nodes (master-nameserver and one xs_worker or other standalone)
+            #
+            p_worker = test01.get_area_object_by_key_val('Host', {'site': l_top['pSite'], 'roles': ':slave:none'}, sloppy=True)
+            if p_worker:
+                l_top.update({'pWorker': p_worker})
+                l_top.update({'pWorkerType': 'standalone'})  # TODO: xs_worker or other standalone
+    else:
+        pass
+        # l_top.update({'pWorker': None})
+    if l_top.get('sSite', None):
+        list_s_worker = test01.get_area_object_by_key_val('Host', {'site': l_top['sSite'], 'roles': ':worker:slave'}, sloppy=True, multi=True)
+        if len(list_s_worker) == 1:
+            l_top.update({'sWorker': list_s_worker[0] })
+            l_top.update({'sWorkerType': 'worker'})
+        elif len(list_s_worker) == 2:
+            l_top.update({'sWorker': list_s_worker[0] })
+            l_top.update({'sWorker2': list_s_worker[1] })
+            l_top.update({'sWorkerType': 'worker'})
+        else:
+            # either scaleUp or small scaleOut with second node is a standalone
+            # this type currently only with max 2 hana nodes (master-nameserver and one xs_worker or other standalone)
+            #
+            s_worker = test01.get_area_object_by_key_val('Host', {'site': l_top['sSite'], 'roles': ':slave:none'}, sloppy=True)
+            if s_worker:
+                l_top.update({'sWorker': s_worker })
+                l_top.update({'sWorkerType': 'standalone'})  # TODO: xs_worker or other standalone
+    else:
+        pass
+        # l_top.update({'sWorker': None})
+
+    if not(primSite or secnSite or thirdSite or fourthSite):
+        # we did not found any HAregion nor DRregion site, so lets try SAPHanaSR classic attributes
+        l_top.update({'pHost': test01.get_area_object_by_key_val('Host', {'roles': '[0-4]:P:'}, sloppy=True)})
+        l_top.update({'sHost': test01.get_area_object_by_key_val('Host', {'roles': '[0-4]:S:'}, sloppy=True)})
+        l_top.update({'pSite': test01.get_value('Host', l_top['pHost'], 'site')})
+        l_top.update({'sSite': test01.get_value('Host', l_top['sHost'], 'site')})
+
+
+    # TODO: do we need the old method as fallback, if msn is empty or misleading?
+    #l_top.update({'pHost': test01.get_area_object_by_key_val('Host', 'site', l_top['pSite'])})
+    #l_top.update({'sHost': test01.get_area_object_by_key_val('Host', 'site', l_top['sSite'])})
+    if l_top.get('tSite',None):
+        # looks like a DR cluster
+        main_topo = "DR"
+    elif l_top.get('pHost', None) is None:
+        # pHost is empty - this indicates a serious detection problem
+        main_topo = "UNKNOWN"
+    elif l_top.get('pWorker', None) is None:
+        # pWorker is empty - this indicates scale-up
+        main_topo = "scaleUp"
+    else:
+        # pWorker is set - this indicates scale-out
+        main_topo = "scaleOut"
+    l_msg = f"TOPO: {main_topo}"
+    for k in l_top:
+        l_msg = l_msg + f" {k}={l_top.get(k)}"
+    test01.message(l_msg)
+    test01.result.update({'topology': l_top })
+
+    if test01.read_test_file() != 0:
+        sys.exit (1)
+
+    #
+    # check for 'conenct' tag
+    #
+    connect_host_type = test01.test_data.get('connect', None)
+    if connect_host_type:
+        connect_host = l_top.get(connect_host_type, None)
+        test01.message(f"INFO: Connect host type is defined as {connect_host_type}; following topo this is currently host {connect_host}")
+    else:
+        connect_host = None
+        test01.message("INFO: Connect host type is not defined. Use auto select mode")
+
+    #
+    # adding mst / promotable resource to the topology dictionary
+    #
+    test_resource = test01.test_data['mstResource']
+    l_top.update({'mstRsc': test_resource})
+    ### debug exit after printing test properties
+    a_nodes = []
+    r_list_nodes = test01.query_on_cluster("list_nodes")
+    print(r_list_nodes)
+    r_lines = r_list_nodes[0].split('\n')
+    for rl in r_lines:
+        a_rl = rl.split(' ')
+        if len(a_rl) == 3:
+            (n_no, n_name, n_member) = rl.split(' ')
+            a_nodes.append(n_name)
+    test01.config['all_nodes'] = ' '.join(a_nodes)
+    if test01.config['printTestProperties'] is True:
+        # TODO: move that code to the libtrary and allign the prinTestProperties with write_test_properies()
+        p_msg = (
+                    f"test_properties:"
+                    f" node01={l_top.get('pHost','node01')}"
+                    f" node02={l_top.get('sHost','node02')}"
+                    f" mstResource={test01.test_data.get('mstResource','')}"
+                    f" clnResource={test01.test_data.get('clnResource','')}"
+                    f" srMode=sync"
+                    f" opMode=logreplay"
+                    f" SID={test01.test_data.get('sid','C11')}"
+                    f" instNr={test01.test_data.get('instNo','00')}"
+                    f" sidadm={test01.test_data.get('sid','C11').lower()}adm"
+                    f" userkey={test01.test_data.get('userKey','')}"
+                )
+        test01.message(p_msg)
+        break
+    test01.write_test_properties(l_top)
+
+    my_test_id = test01.run['test_id']
+    test01.message("TEST: {} testNr={} CALLED ######".format(my_test_id, test01.run['count']))
+    try:
+        test01.run['test_rc'] = test01.process_test(connect_host = connect_host)
+    except KeyboardInterrupt:
+        test01.run['test_rc'] = 1
+        test01.result.update({'interrupted': 'yes'})
+        try:
+            if test01.step_loops:
+                test01.result.update({'loops': test01.step_loops})
+        except Exception:
+            test01.result.update({'loops': "step_loops missing"})
+    test01.end_time = time.time()
+    test01.result.update({'runtime': int(test01.end_time - test01.start_time)})
+    msg_templ = "TEST: {} testNr={} testRc={} {} successfully {} ######"
+    if test01.run['test_rc'] == 0:
+        test01.message(msg_templ.format(my_test_id, test01.run['count'], test01.run['test_rc'], 'PASSED',':)'))
+        test01.result.update({'status': 'passed'})
+    else:
+        test01.message(msg_templ.format(my_test_id, test01.run['count'], test01.run['test_rc'], 'FAILED',';)'))
+        test01.result.update({'status': 'failed'})
+    test01.run['count'] += 1
+    #print(json.dumps(test01.result, indent=4))
+    if test01.config['jsonOut']:
+        if test01.config.get('password', None):
+            test01.config['password'] = '********'
+        with open(test01.config['jsonOut'], "w", encoding="utf-8") as json_status:
+            json_status.write(json.dumps(test01.result, indent=4))
+            json_status.flush()
+if  test01.run['log_file_handle']:
+    test01.run['log_file_handle'].close()
+if test01.run['test_rc'] == 0:
+    sys.exit (0)
+sys.exit(1)

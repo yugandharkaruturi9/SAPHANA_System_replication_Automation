@@ -1,0 +1,55 @@
+#!/bin/bash
+#
+# sct_test_maintenance_cluster_hana_running - restart cluster with SAP HANA resource in maintenance
+#
+# (c) 2025-2026 SUSE LLC
+# Author: F.Herschel, L.Pinne.
+# GNU General Public License v2. No warranty.
+# http://www.gnu.org/licenses/gpl.html
+#
+# - cleanup mst-resource
+# - set mst-resource in maintenance
+# - set cluster in maintenance
+# - stop cluster
+# - wait some time to simulate a maintenance
+# - start cluster
+# - wait till cluster is idle
+# - end cluster maintenace
+# - refresh mst-resource
+# - wait till cluster is idle
+# - end mst-resource in maintenance
+#
+# expected outcome: cluster running, SAP HANA instances running, SR roles NOT exchanged
+#
+set -u
+src=${BASH_SOURCE[0]}
+full_path=$(readlink -f "$src")
+dir_path=$(dirname "$full_path")
+source /usr/lib/SAPHanaSR-tester/sct_test_lib
+source .test_properties
+
+# shellcheck disable=SC2029
+sctl_run_crm "$node01" "resource cleanup $mstResource"
+sctl_run_cs_wf_idle "$node01" "-s 2"
+sctl_run_crm "$node01" "resource maintenance $mstResource on"
+sctl_run_crm "$node01" "maintenance on"
+
+sctl_run_crm "$node01" "cluster stop --all"
+echo "==== SUSE Cluster Stopped ===="
+echo "sleep 60"
+sleep 60
+sctl_run_crm "$node01" "cluster start --all"
+echo "sleep 90"
+sleep 90
+sctl_run_crm "$node01" "cluster wait_for_startup 60"
+sctl_run_cs_wf_idle "$node01" "-s 60"
+
+sctl_run_crm "$node01" "resource refresh $clnResource"
+sctl_run_cs_wf_idle "$node01" "-s 5"
+sctl_run_crm "$node01" "maintenance off"
+sctl_run_cs_wf_idle "$node01" "-s 10"
+sctl_run_crm "$node01" "resource refresh $mstResource"
+sctl_run_cs_wf_idle "$node01" "-s 10"
+sctl_run_crm "$node01" "resource maintenance $mstResource off"
+echo "==== SUSE Cluster Started ===="
+#

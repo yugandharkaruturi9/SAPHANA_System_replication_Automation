@@ -1,0 +1,109 @@
+{
+    "Global": {
+        "global": {
+            "sid": "HA1",
+            "have-watchdog": "true",
+            "dc-version": "2.1.10+20250718.fdf796ebc8-150700.3.3.1-2.1.10+20250718.fdf796ebc8",
+            "cluster-infrastructure": "corosync",
+            "cluster-name": "SAPHA1_00",
+            "stonith-enabled": "true",
+            "stonith-watchdog-timeout": "33",
+            "stonith-action": "reboot",
+            "stonith-timeout": "45",
+            "concurrent-fencing": "true",
+            "maintenance-mode": "false",
+            "last-lrm-refresh": "1780302700",
+            "prim": "S1",
+            "topology": "ScaleOut",
+            "sec": "S2",
+            "cib-last-written": "Wed Jun  3 10:22:07 2026",
+            "have-quorum": "1",
+            "cib-update": "0.16917.0",
+            "dcid": "3"
+        }
+    },
+    "Resource": {
+        "mst_SAPHanaCon_HA1_HDB00": {
+            "clone-node-max": "1",
+            "promotable": "true",
+            "interleave": "true",
+            "maintenance": "false",
+            "target-role": "Started"
+        },
+        "cln_SAPHanaTop_HA1_HDB00": {
+            "clone-node-max": "1",
+            "interleave": "true"
+        }
+    },
+    "Site": {
+        "S2": {
+            "mns": "ifen21",
+            "lpt": "30",
+            "opMode": "logreplay",
+            "lss": "4",
+            "srr": "S",
+            "srMode": "sync",
+            "srPoll": "SOK",
+            "srHook": "SOK"
+        },
+        "S1": {
+            "mns": "ifen11",
+            "lpt": "1780474927",
+            "lss": "4",
+            "srr": "P",
+            "srHook": "PRIM",
+            "srPoll": "PRIM",
+            "srMode": "sync",
+            "opMode": "logreplay"
+        }
+    },
+    "Host": {
+        "ifen11": {
+            "vhost": "ifen11",
+            "site": "S1",
+            "crmd": "1780300580",
+            "#feature-set": "3.19.6",
+            "version": "2.00.087.00",
+            "score": "150",
+            "roles": "master1:master:worker:master",
+            "clone_state": "PROMOTED"
+        },
+        "ifen12": {
+            "vhost": "ifen12",
+            "site": "S1",
+            "crmd": "1780300580",
+            "#feature-set": "3.19.6",
+            "version": "2.00.087.00",
+            "srah": "-",
+            "roles": "slave:slave:worker:slave",
+            "clone_state": "DEMOTED",
+            "score": "101"
+        },
+        "ifen21": {
+            "vhost": "ifen21",
+            "site": "S2",
+            "crmd": "1780300579",
+            "#feature-set": "3.19.6",
+            "version": "2.00.087.00",
+            "score": "100",
+            "roles": "master1:master:worker:master",
+            "clone_state": "DEMOTED"
+        },
+        "ifen22": {
+            "vhost": "ifen22",
+            "site": "S2",
+            "crmd": "1780300582",
+            "#feature-set": "3.19.6",
+            "version": "2.00.087.00",
+            "srah": "-",
+            "roles": "slave:slave:worker:slave",
+            "clone_state": "DEMOTED",
+            "score": "-12200"
+        },
+        "ifen00": {
+            "vhost": "ifen00",
+            "crmd": "1780300580",
+            "#feature-set": "3.19.6"
+        }
+    }
+}

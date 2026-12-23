@@ -1,0 +1,133 @@
+{
+    "Global": {
+        "global": {
+            "sid": "HA1",
+            "have-watchdog": "true",
+            "dc-version": "2.1.10+20250718.fdf796ebc8-150700.3.3.1-2.1.10+20250718.fdf796ebc8",
+            "cluster-infrastructure": "corosync",
+            "cluster-name": "SAPHA1_00",
+            "stonith-enabled": "true",
+            "stonith-watchdog-timeout": "-1",
+            "stonith-timeout": "90",
+            "stonith-action": "reboot",
+            "concurrent-fencing": "true",
+            "last-lrm-refresh": "1780486052",
+            "maintenance-mode": "false",
+            "sec": "S2",
+            "topology": "ScaleOut",
+            "prim": "S1",
+            "cib-last-written": "Wed Jun  3 14:00:17 2026",
+            "have-quorum": "1",
+            "cib-update": "0.50691.1",
+            "dcid": "3"
+        }
+    },
+    "Resource": {
+        "mst_SAPHanaCon_HA1_HDB00": {
+            "clone-node-max": "1",
+            "interleave": "true",
+            "promotable": "true",
+            "maintenance": "false",
+            "target-role": "Started"
+        },
+        "cln_SAPHanaTop_HA1_HDB00": {
+            "clone-node-max": "1",
+            "interleave": "true",
+            "maintenance": "false"
+        }
+    },
+    "Site": {
+        "S2": {
+            "srHook": "SOK",
+            "mns": "hoeferspitze21",
+            "lpt": "30",
+            "opMode": "logreplay",
+            "lss": "4",
+            "srr": "S",
+            "srMode": "sync",
+            "srPoll": "SOK"
+        },
+        "S1": {
+            "mns": "hoeferspitze11",
+            "srHook": "PRIM",
+            "lpt": "1780488017",
+            "lss": "4",
+            "srr": "P",
+            "srMode": "sync",
+            "opMode": "logreplay",
+            "srPoll": "PRIM"
+        }
+    },
+    "Host": {
+        "hoeferspitze11": {
+            "vhost": "hoeferspitze11",
+            "site": "S1",
+            "crmd": "1780477867",
+            "version": "2.00.087.00",
+            "roles": "master1:master:worker:master",
+            "clone_state": "PROMOTED",
+            "srah": "-",
+            "score": "150",
+            "#feature-set": "3.19.6"
+        },
+        "hoeferspitze12": {
+            "vhost": "hoeferspitze12",
+            "site": "S1",
+            "crmd": "1780477867",
+            "version": "2.00.087.00",
+            "roles": "slave:slave:worker:slave",
+            "clone_state": "DEMOTED",
+            "srah": "-",
+            "score": "101",
+            "#feature-set": "3.19.6"
+        },
+        "hoeferspitze21": {
+            "vhost": "hoeferspitze21",
+            "site": "S2",
+            "crmd": "1780477866",
+            "version": "2.00.087.00",
+            "roles": "master1:master:worker:master",
+            "clone_state": "DEMOTED",
+            "srah": "-",
+            "score": "100",
+            "#feature-set": "3.19.6"
+        },
+        "hoeferspitze22": {
+            "vhost": "hoeferspitze22",
+            "site": "S2",
+            "crmd": "1780477867",
+            "version": "2.00.087.00",
+            "roles": "slave:slave:worker:slave",
+            "clone_state": "DEMOTED",
+            "srah": "-",
+            "score": "-12200",
+            "#feature-set": "3.19.6"
+        },
+        "hoeferspitze00": {
+            "crmd": "1780477867",
+            "#feature-set": "3.19.6"
+        },
+        "hoeferspitze14": {
+            "vhost": "hoeferspitze14",
+            "site": "S1",
+            "crmd": "1780477867",
+            "version": "2.00.087.00",
+            "roles": "slave:slave:worker:slave",
+            "clone_state": "DEMOTED",
+            "srah": "-",
+            "score": "101",
+            "#feature-set": "3.19.6"
+        },
+        "hoeferspitze24": {
+            "vhost": "hoeferspitze24",
+            "site": "S2",
+            "crmd": "1780477867",
+            "version": "2.00.087.00",
+            "roles": "slave:slave:worker:slave",
+            "clone_state": "DEMOTED",
+            "srah": "-",
+            "score": "-12200",
+            "#feature-set": "3.19.6"
+        }
+    }
+}

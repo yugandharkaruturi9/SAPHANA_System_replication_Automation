@@ -1,0 +1,24 @@
+#!/bin/bash
+#
+# sct_test_kill_prim_saphostexec - kill saphostexec on primary node
+#
+# (c) 2025-2026 SUSE LLC
+# Author: F.Herschel, L.Pinne.
+# GNU General Public License v2. No warranty.
+# http://www.gnu.org/licenses/gpl.html
+#
+set -u
+rc=1
+src=${BASH_SOURCE[0]}
+full_path=$(readlink -f "$src")
+dir_path=$(dirname "$full_path")
+source /usr/lib/SAPHanaSR-tester/sct_test_lib
+source .test_properties
+currPrimary=$(sctl_get_curr_prim "$node01")
+
+echo "==== Kill saphostexec on $currPrimary ===="
+# systemctl status saphostagent
+# TODO: flag o needed (oldest) to avoid catching "sudo" - would also be listed because of flag f (full line)
+sctl_kill_process "$currPrimary" "root" "saphostexec" "11" "flags:f:o:"; rc="$?"
+#
+exit "$?"
