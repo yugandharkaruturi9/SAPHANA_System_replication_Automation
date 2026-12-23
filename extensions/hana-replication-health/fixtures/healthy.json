@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-01-15T12:00:00Z",
+  "sites": [
+    {"site_id": "synthetic-east", "role": "PRIMARY", "health": "OK"},
+    {"site_id": "synthetic-west", "role": "SECONDARY", "health": "OK", "replication_state": "ACTIVE", "lag_seconds": 12}
+  ]
+}
